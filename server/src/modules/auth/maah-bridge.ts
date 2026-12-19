@@ -36,8 +36,8 @@ export default async function maahBridge(app: FastifyInstance) {
       });
       if (result.status === 401 || result.status === 403) return reply.code(401).send({ error: 'sign_in_required' });
       if (!result.ok) return reply.code(503).send({ error: 'identity_unavailable' });
-      const identity = await result.json() as { id?: string; email_confirmed_at?: string; is_anonymous?: boolean };
-      if (identity.id !== ownerId || !identity.email_confirmed_at || identity.is_anonymous) return reply.code(403).send({ error: 'owner_only' });
+      const identity = await result.json() as { id?: string; email_confirmed_at?: string; is_anonymous?: boolean; app_metadata?: { mhsc_access?: boolean } };
+      if (identity.id !== ownerId || !identity.email_confirmed_at || identity.is_anonymous || identity.app_metadata?.mhsc_access !== true) return reply.code(403).send({ error: 'owner_only' });
       const owner = await prisma.user.findUnique({ where: { email: graceEmail } });
       if (!owner?.isActive) return reply.code(403).send({ error: 'grace_account_unavailable' });
       const token = app.jwt.sign({ sub: owner.id, role: owner.role, email: owner.email }, { expiresIn: '60s' });
